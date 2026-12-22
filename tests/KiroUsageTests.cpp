@@ -62,7 +62,22 @@ void TestFormatValue() {
     snap.overageCap = 5000.0;
     snap.overageUsed = 250.0;
     val = FormatKiroValue(snap);
-    CHECK(val.find(L"OV:") != std::wstring::npos, L"should show OV: when overage is used");
+    CHECK(val.find(L"OV 5%") != std::wstring::npos, L"overage 250/5000 should show OV 5%");
+
+    snap.overageUsed = 20.0;
+    CHECK(FormatKiroLines(snap).line2 == L"OV 0.4%", L"fractions are kept: 20/5000 is 0.4%");
+
+    KiroDisplayOptions amounts;
+    amounts.showAmounts = true;
+    snap.usedCredits = 400.0;
+    snap.overageUsed = 0.0;
+    const auto lines = FormatKiroLines(snap, amounts);
+    CHECK(lines.line1 == L"80% (400/2000)", L"amounts shown next to percent");
+    CHECK(lines.line2 == L"OV 0% (0/5000)", L"overage amounts shown");
+
+    KiroDisplayOptions down;
+    down.overageRemaining = true;
+    CHECK(FormatKiroLines(snap, down).line2 == L"OV 100%", L"overage remaining counts down");
 }
 
 void TestFormatValueNoSuccess() {

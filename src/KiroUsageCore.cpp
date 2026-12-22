@@ -135,29 +135,50 @@ KiroUsageSnapshot ParseKiroUsageJson(const std::string& jsonText, std::wstring* 
     return snap;
 }
 
-std::wstring FormatKiroValue(const KiroUsageSnapshot& snap, bool hidePercent) {
-    if (!snap.success) return L"--";
+namespace {
 
-    double pct = 0.0;
-    if (snap.limitCredits > 0) {
-        pct = (snap.usedCredits / snap.limitCredits) * 100.0;
-    }
-    pct = std::clamp(pct, 0.0, 999.9);
-    double remaining = 100.0 - std::min(pct, 100.0);
-
+// Up to 2 decimals, trailing zeros dropped, never rounded to a whole number: 0.4, 80, 144.69
+std::wstring FormatExact(double val) {
     std::wostringstream ss;
-    ss << std::fixed << std::setprecision(1) << remaining;
-    if (!hidePercent) ss << L"%";
-
-    if (snap.overageEnabled && snap.overageCap > 0 && snap.overageUsed > 0) {
-        double overPct = (snap.overageUsed / snap.overageCap) * 100.0;
-        ss << L" OV:" << std::fixed << std::setprecision(0) << overPct;
-        if (!hidePercent) ss << L"%";
-    }
-
-    return ss.str();
+    ss << std::fixed << std::setprecision(2) << val;
+    std::wstring s = ss.str();
+    while (!s.empty() && s.back() == L'0') s.pop_back();
+    if (!s.empty() && s.back() == L'.') s.pop_back();
+    return s;
 }
 
+}  // namespace
+
+KiroDisplayText FormatKiroLines(const KiroUsageSnapshot& snap, const KiroDisplayOptions& opts) {
+    KiroDisplayText out;
+    if (!snap.success) {
+        out.line1 = L"--";
+        return out;
+    }
+
+    const wchar_t* percent = opts.hidePercent ? L"" : L"%";
+
+    double pct = snap.limitCredits > 0 ? (snap.usedCredits / snap.limitCredits) * 100.0 : 0.0;
+    pct = std::clamp(pct, 0.0, 999.9);
+    const double remaining = 100.0 - std::min(pct, 100.0);
+
+    out.line1 = FormatExact(remaining) + percent;
+    if (opts.showAmounts) out.line1 += L" (" + FormatExact(snap.usedCredits) + L"/" + FormatExact(snap.limitCredits) + L")";
+
+    if (opts.showOverage && snap.overageEnabled && snap.overageCap > 0) {
+        double overPct = std::clamp((snap.overageUsed / snap.overageCap) * 100.0, 0.0, 999.0);
+        if (opts.overageRemaining) overPct = std::max(0.0, 100.0 - overPct);
+
+        out.line2 = L"OV " + FormatExact(overPct) + percent;
+        if (opts.showAmounts) out.line2 += L" (" + FormatExact(snap.overageUsed) + L"/" + FormatExact(snap.overageCap) + L")";
+    }
+    return out;
+}
+
+std::wstring FormatKiroValue(const KiroUsageSnapshot& snap, const KiroDisplayOptions& opts) {
+    const KiroDisplayText text = FormatKiroLines(snap, opts);
+    return text.line2.empty() ? text.line1 : text.line1 + L"  " + text.line2;
+}
 float GetKiroUsageRatio(const KiroUsageSnapshot& snap) {
     if (!snap.success || snap.limitCredits <= 0) return 0.0f;
     double remaining = 1.0 - (snap.usedCredits / snap.limitCredits);

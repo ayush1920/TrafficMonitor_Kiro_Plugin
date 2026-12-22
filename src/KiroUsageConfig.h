@@ -9,6 +9,10 @@ struct KiroUsageConfig {
     std::wstring proxyServer;
     int refreshInterval = 60;
     bool showIcon = true;
+    bool showOverage = true;
+    bool showAmounts = false;
+    bool twoLines = false;
+    bool overageRemaining = false;
 };
 
 void SetKiroConfigDirectory(const std::wstring& dir);

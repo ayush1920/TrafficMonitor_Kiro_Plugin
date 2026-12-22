@@ -29,6 +29,19 @@ std::string WideToUtf8(const std::wstring& input);
 
 KiroUsageSnapshot ParseKiroUsageJson(const std::string& jsonText, std::wstring* errorMessage = nullptr);
 
-std::wstring FormatKiroValue(const KiroUsageSnapshot& snap, bool hidePercent = false);
+struct KiroDisplayOptions {
+    bool hidePercent = false;
+    bool showOverage = true;        // add the overage figure
+    bool showAmounts = false;       // append "(used/limit)" to each figure
+    bool overageRemaining = false;  // overage percent counts down instead of up
+};
+
+struct KiroDisplayText {
+    std::wstring line1;  // included credits, e.g. "80% (400/2000)"
+    std::wstring line2;  // overage, e.g. "OV 0.4%"; empty when not shown
+};
+
+KiroDisplayText FormatKiroLines(const KiroUsageSnapshot& snap, const KiroDisplayOptions& opts = {});
+std::wstring FormatKiroValue(const KiroUsageSnapshot& snap, const KiroDisplayOptions& opts = {});
 float GetKiroUsageRatio(const KiroUsageSnapshot& snap);
 std::wstring BuildKiroTooltip(const KiroUsageSnapshot& snap);

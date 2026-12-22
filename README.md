@@ -4,15 +4,15 @@ A native C++ plugin for **[TrafficMonitor](https://github.com/zhongyang219/Traff
 
 ## What it shows
 
-**Taskbar (single line).** The Kiro icon replaces the text label when the icon option is on:
-```
-Kiro: 93.2%
-```
-When you have overage usage:
-```
-Kiro: 0.0% OV:5%
-```
+**Taskbar.** Percentages keep their decimals (0.4% is shown as 0.4%). The Kiro icon replaces the text label when the icon option is on.
 
+| Options | Display |
+|---------|---------|
+| default | `80% OV 0.4%` (credits remaining, overage used) |
+| Show amounts | `80% (400/2000) OV 0.4% (20/5000)` |
+| Overage counts down | `80% OV 99.6%` |
+| Show overage off | `80%` |
+| Two lines | `80%` on the top row, `OV 0.4%` on the bottom row |
 **Hover tooltip (full details):**
 ```
 Kiro Usage (KIRO PRO+)
@@ -37,16 +37,16 @@ Resets: 2027-01-01 UTC
 2. Extract `KiroUsage.dll` into your `TrafficMonitor/plugins/` folder:
    ```
    TrafficMonitor/
-   â”œâ”€â”€ plugins/
-   â”‚   â””â”€â”€ KiroUsage.dll
-   â””â”€â”€ TrafficMonitor.exe
+   ├── plugins/
+   │   └── KiroUsage.dll
+   └── TrafficMonitor.exe
    ```
 3. Restart TrafficMonitor
-4. Right-click TrafficMonitor â†’ **Display Settings** and enable **Kiro Credits Remaining**
+4. Right-click TrafficMonitor → **Display Settings** and enable **Kiro Credits Remaining**
 
 ## Configuration
 
-The plugin works out of the box. Open **Plugin Management → Kiro Usage → Options** in TrafficMonitor to change the settings below. They are saved to `KiroUsage.ini` in the plugin directory:
+The plugin works out of the box. Open **Plugin Management → Kiro Usage → Options** in TrafficMonitor, or use the **Kiro Usage** entry in the right-click menu, to change the settings below. They are saved to `KiroUsage.ini` in the plugin directory:
 
 ```ini
 [KiroUsage]
@@ -61,7 +61,13 @@ show_icon=1
 | `proxy_mode` | `direct`, `system`, `manual` | `direct` |
 | `proxy_server` | e.g. `127.0.0.1:7890` | (empty) |
 | `refresh_interval` | seconds (min 15) | `60` |
+| `show_overage` | `1` adds the overage figure | `1` |
+| `show_amounts` | `1` appends `(used/limit)` to each figure | `0` |
+| `overage_remaining` | `1` shows overage remaining instead of used | `0` |
+| `two_lines` | `1` puts credits and overage on separate rows (uses both taskbar rows) | `0` |
 | `show_icon` | `1` draws the Kiro icon in front of the value, `0` uses the text label from TrafficMonitor's Display Text settings | `1` |
+
+All of these except the proxy settings are also toggles in the right-click menu under **Kiro Usage**, along with **Refresh Quota Now**.
 
 ## Building from Source
 
