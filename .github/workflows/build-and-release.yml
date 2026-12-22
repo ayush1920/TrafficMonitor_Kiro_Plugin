@@ -39,7 +39,7 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $version = "0.1.1"
+          $version = "0.2.0"
           if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -like "v*") {
             $version = $env:GITHUB_REF_NAME.Substring(1)
           }

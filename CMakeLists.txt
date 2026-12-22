@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-set(KIRO_USAGE_VERSION "0.1.1" CACHE STRING "KiroUsage plugin version")
+set(KIRO_USAGE_VERSION "0.2.0" CACHE STRING "KiroUsage plugin version")
 
 project(KiroUsage VERSION "${KIRO_USAGE_VERSION}" LANGUAGES CXX RC)
 
