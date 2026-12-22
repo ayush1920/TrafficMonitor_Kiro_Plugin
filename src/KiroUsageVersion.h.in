@@ -1,0 +1,4 @@
+#pragma once
+
+#define KIRO_USAGE_VERSION_STR "@KiroUsage_VERSION@"
+#define KIRO_USAGE_VERSION_WIDE L"@KiroUsage_VERSION@"
