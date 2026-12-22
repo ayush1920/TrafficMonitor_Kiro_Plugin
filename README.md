@@ -8,11 +8,11 @@ A native C++ plugin for **[TrafficMonitor](https://github.com/zhongyang219/Traff
 
 | Options | Display |
 |---------|---------|
-| default | `80% Ov:0.4%` (credits remaining, overage used) |
-| Show amounts | `80% (400/2000) Ov:0.4% (20/5000)` |
-| Overage counts down | `80% Ov:99.6%` |
+| default | `80% Ov 0.4%` (credits remaining, overage used) |
+| Show amounts | `80% (400/2000) Ov 0.4% (20/5000)` |
+| Overage counts down | `80% Ov 99.6%` |
 | Show overage off | `80%` |
-| Two lines | `80%` on the top row, `Ov:0.4%` on the bottom row |
+| Two lines | `80%` on the top row, `Ov 0.4%` on the bottom row |
 **Hover tooltip (full details):**
 ```
 Kiro Usage (KIRO PRO+)

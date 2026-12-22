@@ -169,7 +169,7 @@ KiroDisplayText FormatKiroLines(const KiroUsageSnapshot& snap, const KiroDisplay
         double overPct = std::clamp((snap.overageUsed / snap.overageCap) * 100.0, 0.0, 999.0);
         if (opts.overageRemaining) overPct = std::max(0.0, 100.0 - overPct);
 
-        out.line2 = L"Ov:" + FormatExact(overPct) + percent;
+        out.line2 = L"Ov " + FormatExact(overPct) + percent;
         if (opts.showAmounts) out.line2 += L" (" + FormatExact(snap.overageUsed) + L"/" + FormatExact(snap.overageCap) + L")";
     }
     return out;

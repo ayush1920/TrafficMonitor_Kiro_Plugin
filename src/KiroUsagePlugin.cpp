@@ -27,7 +27,7 @@ int IconSizeFor(HDC hdc) {
     return std::max(8, MulDiv(16, dpi, 96));
 }
 
-// Single display item. Single line: "80% Ov:0.4%". Two lines: credits on top, overage below.
+// Single display item. Single line: "80% Ov 0.4%". Two lines: credits on top, overage below.
 // With the icon option on, the item draws itself and the Kiro icon replaces the text label.
 // With it off (and one line), TrafficMonitor draws the label (editable in its Display Text settings).
 class KiroDisplayItem final : public IPluginItem {
@@ -36,7 +36,7 @@ public:
         : name_(L"Kiro Credits Remaining")
         , id_(L"kiro_credits_remaining")
         , label_(L"Kiro: ")
-        , sample_(L"100% Ov:100%") {}
+        , sample_(L"100% Ov 100%") {}
 
     const wchar_t* GetItemName() const override { return name_; }
     const wchar_t* GetItemId() const override { return id_; }
