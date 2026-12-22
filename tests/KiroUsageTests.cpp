@@ -1,4 +1,7 @@
+#include "KiroUsageConfig.h"
 #include "KiroUsageCore.h"
+
+#include <Windows.h>
 
 #include <cmath>
 #include <iostream>
@@ -113,6 +116,30 @@ void TestParseMalformed() {
     CHECK(!err.empty(), L"error should be set");
 }
 
+void TestConfigShowIconRoundTrip() {
+    wchar_t dir[MAX_PATH];
+    GetTempPathW(MAX_PATH, dir);
+    const std::wstring path = std::wstring(dir) + L"KiroUsageTests_" + std::to_wstring(GetCurrentProcessId()) + L".ini";
+
+    KiroUsageConfig config;
+    CHECK(config.showIcon, L"icon is on by default");
+
+    config.showIcon = false;
+    config.refreshInterval = 90;
+    std::wstring error;
+    CHECK(SaveKiroConfig(config, &error, path), L"save should succeed");
+
+    KiroUsageConfig loaded = LoadKiroConfig(path);
+    CHECK(!loaded.showIcon, L"show_icon=0 should load as off");
+    CHECK(loaded.refreshInterval == 90, L"refresh interval round trip");
+
+    config.showIcon = true;
+    CHECK(SaveKiroConfig(config, &error, path), L"second save should succeed");
+    CHECK(LoadKiroConfig(path).showIcon, L"show_icon=1 should load as on");
+
+    DeleteFileW(path.c_str());
+    CHECK(LoadKiroConfig(path).showIcon, L"missing file should leave the icon on");
+}
 int main() {
     TestParseBasicUsage();
     TestFormatValue();
@@ -121,6 +148,7 @@ int main() {
     TestTooltip();
     TestParseEmpty();
     TestParseMalformed();
+    TestConfigShowIconRoundTrip();
 
     std::wcout << s_pass << L" passed, " << s_fail << L" failed" << std::endl;
     return s_fail > 0 ? 1 : 0;

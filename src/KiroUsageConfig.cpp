@@ -50,6 +50,7 @@ KiroUsageConfig LoadKiroConfig(const std::wstring& path) {
     config.proxyServer = ReadValue(path, L"proxy_server");
     config.refreshInterval = ReadIntValue(path, L"refresh_interval", 60);
     if (config.refreshInterval < 15) config.refreshInterval = 15;
+    config.showIcon = ReadIntValue(path, L"show_icon", 1) != 0;
 
     const auto mode = ReadValue(path, L"proxy_mode", L"direct");
     if (mode == L"system") config.proxyMode = ProxyMode::System;
@@ -96,6 +97,7 @@ bool SaveKiroConfig(const KiroUsageConfig& input, std::wstring* error, const std
     text += L"proxy_mode=" + std::wstring(mode) + L"\r\n";
     text += L"proxy_server=" + config.proxyServer + L"\r\n";
     text += L"refresh_interval=" + std::to_wstring(config.refreshInterval) + L"\r\n";
+    text += std::wstring(L"show_icon=") + (config.showIcon ? L"1" : L"0") + L"\r\n";
 
     const auto temporary = path + L".tmp";
     HANDLE file = CreateFileW(temporary.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);

@@ -8,6 +8,7 @@ struct KiroUsageConfig {
     ProxyMode proxyMode = ProxyMode::Direct;
     std::wstring proxyServer;
     int refreshInterval = 60;
+    bool showIcon = true;
 };
 
 void SetKiroConfigDirectory(const std::wstring& dir);

@@ -4,7 +4,7 @@ A native C++ plugin for **[TrafficMonitor](https://github.com/zhongyang219/Traff
 
 ## What it shows
 
-**Taskbar (single line):**
+**Taskbar (single line).** The Kiro icon replaces the text label when the icon option is on:
 ```
 Kiro: 93.2%
 ```
@@ -37,22 +37,23 @@ Resets: 2027-01-01 UTC
 2. Extract `KiroUsage.dll` into your `TrafficMonitor/plugins/` folder:
    ```
    TrafficMonitor/
-   ├── plugins/
-   │   └── KiroUsage.dll
-   └── TrafficMonitor.exe
+   â”œâ”€â”€ plugins/
+   â”‚   â””â”€â”€ KiroUsage.dll
+   â””â”€â”€ TrafficMonitor.exe
    ```
 3. Restart TrafficMonitor
-4. Right-click TrafficMonitor → **Display Settings** and enable **Kiro Credits Remaining**
+4. Right-click TrafficMonitor â†’ **Display Settings** and enable **Kiro Credits Remaining**
 
 ## Configuration
 
-The plugin works out of the box. For proxy settings, edit `KiroUsage.ini` in the plugin directory:
+The plugin works out of the box. Open **Plugin Management → Kiro Usage → Options** in TrafficMonitor to change the settings below. They are saved to `KiroUsage.ini` in the plugin directory:
 
 ```ini
 [KiroUsage]
 proxy_mode=direct
 proxy_server=
 refresh_interval=60
+show_icon=1
 ```
 
 | Setting | Values | Default |
@@ -60,6 +61,7 @@ refresh_interval=60
 | `proxy_mode` | `direct`, `system`, `manual` | `direct` |
 | `proxy_server` | e.g. `127.0.0.1:7890` | (empty) |
 | `refresh_interval` | seconds (min 15) | `60` |
+| `show_icon` | `1` draws the Kiro icon in front of the value, `0` uses the text label from TrafficMonitor's Display Text settings | `1` |
 
 ## Building from Source
 
