@@ -38,7 +38,7 @@ struct KiroDisplayOptions {
 
 struct KiroDisplayText {
     std::wstring line1;  // included credits, e.g. "80% (400/2000)"
-    std::wstring line2;  // overage, e.g. "OV 0.4%"; empty when not shown
+    std::wstring line2;  // overage, e.g. "Ov:0.4%"; empty when not shown
 };
 
 KiroDisplayText FormatKiroLines(const KiroUsageSnapshot& snap, const KiroDisplayOptions& opts = {});

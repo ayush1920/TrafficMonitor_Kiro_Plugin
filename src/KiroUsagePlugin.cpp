@@ -27,7 +27,7 @@ int IconSizeFor(HDC hdc) {
     return std::max(8, MulDiv(16, dpi, 96));
 }
 
-// Single display item. Single line: "80% OV 0.4%". Two lines: credits on top, overage below.
+// Single display item. Single line: "80% Ov:0.4%". Two lines: credits on top, overage below.
 // With the icon option on, the item draws itself and the Kiro icon replaces the text label.
 // With it off (and one line), TrafficMonitor draws the label (editable in its Display Text settings).
 class KiroDisplayItem final : public IPluginItem {
@@ -36,17 +36,17 @@ public:
         : name_(L"Kiro Credits Remaining")
         , id_(L"kiro_credits_remaining")
         , label_(L"Kiro: ")
-        , sample_(L"100% OV 100%") {}
+        , sample_(L"100% Ov:100%") {}
 
     const wchar_t* GetItemName() const override { return name_; }
     const wchar_t* GetItemId() const override { return id_; }
     const wchar_t* GetItemLableText() const override { return label_; }
     const wchar_t* GetItemValueText() const override { return valueText_.c_str(); }
     const wchar_t* GetItemValueSampleText() const override { return sample_; }
-    int IsDrawResourceUsageGraph() const override { return 1; }
+    int IsDrawResourceUsageGraph() const override { return showBar_.load() ? 1 : 0; }
     float GetResourceUsageGraphValue() const override { return usageRatio_; }
 
-    bool IsCustomDraw() const override { return showIcon_.load() || twoLines_.load(); }
+    bool IsCustomDraw() const override { return true; }
     int IsDoubleLineExclusive() const override { return twoLines_.load() ? 1 : 0; }
     int GetItemWidth() const override { return 80; }
 
@@ -83,7 +83,11 @@ public:
         SetTextColor(hdc, color);
 
         const UINT flags = DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX;
-        if (twoLines_.load()) {
+        TEXTMETRICW metrics{};
+        GetTextMetricsW(hdc, &metrics);
+        // The host gives a full-height cell only after it has re-read IsDoubleLineExclusive (restart).
+        // In a half-height cell, two rows would overlap the neighbouring item, so draw one row instead.
+        if (twoLines_.load() && h >= metrics.tmHeight * 2 - 2) {
             RECT top{ textX, y, x + w, y + h / 2 };
             RECT bottom{ textX, y + h / 2, x + w, y + h };
             DrawTextW(hdc, text.line1.c_str(), -1, &top, flags);
@@ -94,7 +98,7 @@ public:
             DrawTextW(hdc, one.c_str(), -1, &area, flags);
         }
 
-        if (ratio > 0.0f) {
+        if (showBar_.load() && ratio > 0.0f) {
             RECT bar{ x, y + h - kBarHeight, x + static_cast<int>(w * std::min(ratio, 1.0f)), y + h };
             if (HBRUSH brush = CreateSolidBrush(color)) {
                 FillRect(hdc, &bar, brush);
@@ -121,6 +125,7 @@ public:
         }
         showIcon_.store(config.showIcon);
         twoLines_.store(config.twoLines);
+        showBar_.store(config.showBar);
     }
 
     void SetHostValueColor(COLORREF color) { hostValueColor_.store(color); }
@@ -163,6 +168,7 @@ private:
     mutable std::mutex textMutex_;
     std::atomic<bool> showIcon_{ true };
     std::atomic<bool> twoLines_{ false };
+    std::atomic<bool> showBar_{ false };
     std::atomic<COLORREF> hostValueColor_{ CLR_INVALID };
     mutable HICON icon_ = nullptr;
     mutable int iconSize_ = 0;
@@ -293,7 +299,10 @@ public:
         case 1: config_.showOverage = !config_.showOverage; break;
         case 2: config_.showAmounts = !config_.showAmounts; break;
         case 3: config_.overageRemaining = !config_.overageRemaining; break;
-        case 4: config_.twoLines = !config_.twoLines; break;
+        case 4:
+            config_.twoLines = !config_.twoLines;
+            if (app_) app_->ShowNotifyMessage(L"Kiro Usage: restart TrafficMonitor to apply the two-line layout.");
+            break;
         default: return;
         }
         SaveKiroConfig(config_);

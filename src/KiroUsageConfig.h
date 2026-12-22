@@ -12,6 +12,7 @@ struct KiroUsageConfig {
     bool showOverage = true;
     bool showAmounts = false;
     bool twoLines = false;
+    bool showBar = false;
     bool overageRemaining = false;
 };
 
