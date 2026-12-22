@@ -12,7 +12,7 @@ A native C++ plugin for **[TrafficMonitor](https://github.com/zhongyang219/Traff
 | Show amounts | `80% (400/2000) Ov 0.4% (20/5000)` |
 | Overage counts down | `80% Ov 99.6%` |
 | Show overage off | `80%` |
-| Two lines | `80%` on the top row, `Ov 0.4%` on the bottom row |
+| Two lines | `80%` on the top row, `Ov 0.4%` on the bottom row. The item takes both taskbar rows and TrafficMonitor moves the other items to the next column. It falls back to one row when the taskbar cell is too short, as with horizontal arrangement. |
 **Hover tooltip (full details):**
 ```
 Kiro Usage (KIRO PRO+)

@@ -27,6 +27,16 @@ int IconSizeFor(HDC hdc) {
     return std::max(8, MulDiv(16, dpi, 96));
 }
 
+// Two rows fit only when the cell is at least 1.5x the glyph height (and 24 px). Half-height
+// cells, such as horizontal arrangement or 125%-150% DPI, lay the text out on one row instead.
+bool CanStackTwoRows(HDC hdc, int h) {
+    if (h <= 0) return true;
+    SIZE ref{};
+    GetTextExtentPoint32W(hdc, L"0", 1, &ref);
+    const int fontH = ref.cy > 0 ? ref.cy : 16;
+    return h >= std::max(24, (fontH * 3 + 1) / 2);
+}
+
 // Single display item. Single line: "80% Ov 0.4%". Two lines: credits on top, overage below.
 // With the icon option on, the item draws itself and the Kiro icon replaces the text label.
 // With it off (and one line), TrafficMonitor draws the label (editable in its Display Text settings).
@@ -47,14 +57,16 @@ public:
     float GetResourceUsageGraphValue() const override { return usageRatio_; }
 
     bool IsCustomDraw() const override { return true; }
-    int IsDoubleLineExclusive() const override { return twoLines_.load() ? 1 : 0; }
+    // Read by TrafficMonitor on every layout pass (about once a second), so toggling needs no restart.
+    // Two rows are claimed only when there is an overage line to put on the second row.
+    int IsDoubleLineExclusive() const override { return WantsTwoRows() ? 1 : 0; }
     int GetItemWidth() const override { return 80; }
 
     int GetItemWidthEx(void* hDC) const override {
         HDC hdc = static_cast<HDC>(hDC);
         if (!hdc) return 80;
         const KiroDisplayText text = TextCopy();
-        const bool two = twoLines_.load();
+        const bool two = WantsTwoRows() && CanStackTwoRows(hdc, lastDrawH_.load());
         int widest = TextWidth(hdc, two ? text.line1 : Combined(text));
         if (two) widest = std::max(widest, TextWidth(hdc, text.line2));
         const int iconPart = showIcon_.load() ? IconSizeFor(hdc) + kIconGap : 0;
@@ -64,6 +76,7 @@ public:
     void DrawItem(void* hDC, int x, int y, int w, int h, bool) override {
         HDC hdc = static_cast<HDC>(hDC);
         if (!hdc) return;
+        if (h > 0) lastDrawH_.store(h);
 
         int textX = x;
         if (showIcon_.load()) {
@@ -83,11 +96,7 @@ public:
         SetTextColor(hdc, color);
 
         const UINT flags = DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX;
-        TEXTMETRICW metrics{};
-        GetTextMetricsW(hdc, &metrics);
-        // The host gives a full-height cell only after it has re-read IsDoubleLineExclusive (restart).
-        // In a half-height cell, two rows would overlap the neighbouring item, so draw one row instead.
-        if (twoLines_.load() && h >= metrics.tmHeight * 2 - 2) {
+        if (WantsTwoRows() && CanStackTwoRows(hdc, h)) {
             RECT top{ textX, y, x + w, y + h / 2 };
             RECT bottom{ textX, y + h / 2, x + w, y + h };
             DrawTextW(hdc, text.line1.c_str(), -1, &top, flags);
@@ -126,11 +135,14 @@ public:
         showIcon_.store(config.showIcon);
         twoLines_.store(config.twoLines);
         showBar_.store(config.showBar);
+        hasOverageLine_.store(!text_.line2.empty());
     }
 
     void SetHostValueColor(COLORREF color) { hostValueColor_.store(color); }
 
 private:
+    bool WantsTwoRows() const { return twoLines_.load() && hasOverageLine_.load(); }
+
     static std::wstring Combined(const KiroDisplayText& t) {
         return t.line2.empty() ? t.line1 : t.line1 + L" " + t.line2;
     }
@@ -169,6 +181,8 @@ private:
     std::atomic<bool> showIcon_{ true };
     std::atomic<bool> twoLines_{ false };
     std::atomic<bool> showBar_{ false };
+    std::atomic<bool> hasOverageLine_{ false };
+    std::atomic<int> lastDrawH_{ 0 };
     std::atomic<COLORREF> hostValueColor_{ CLR_INVALID };
     mutable HICON icon_ = nullptr;
     mutable int iconSize_ = 0;
@@ -301,12 +315,21 @@ public:
         case 3: config_.overageRemaining = !config_.overageRemaining; break;
         case 4:
             config_.twoLines = !config_.twoLines;
-            if (app_) app_->ShowNotifyMessage(L"Kiro Usage: restart TrafficMonitor to apply the two-line layout.");
             break;
         default: return;
         }
         SaveKiroConfig(config_);
         item_.Update(snapshot_, config_, hidePercent_);
+        RefreshHostWindows();
+    }
+
+    // Repaint the taskbar and main window so the new layout shows without waiting for the next tick.
+    void RefreshHostWindows() {
+        if (!app_) return;
+        for (void* handle : { app_->GetTaskbarWindowHwnd(), app_->GetMainWindowHwnd() }) {
+            HWND wnd = static_cast<HWND>(handle);
+            if (wnd && IsWindow(wnd)) InvalidateRect(wnd, nullptr, FALSE);
+        }
     }
 
     void* GetPluginIcon() override {
