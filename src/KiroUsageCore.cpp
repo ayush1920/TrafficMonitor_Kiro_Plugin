@@ -158,19 +158,19 @@ KiroDisplayText FormatKiroLines(const KiroUsageSnapshot& snap, const KiroDisplay
 
     const wchar_t* percent = opts.hidePercent ? L"" : L"%";
 
-    double pct = snap.limitCredits > 0 ? (snap.usedCredits / snap.limitCredits) * 100.0 : 0.0;
-    pct = std::clamp(pct, 0.0, 999.9);
-    const double remaining = 100.0 - std::min(pct, 100.0);
+    // The percent counts down (what is left) or up (what is used) for credits and overage alike.
+    // The bracketed amounts always read used/limit.
+    const auto shown = [&](double used, double limit) {
+        const double usedPct = limit > 0 ? std::clamp(used / limit * 100.0, 0.0, 999.9) : 0.0;
+        const double pct = opts.countUp ? usedPct : std::max(0.0, 100.0 - usedPct);
+        std::wstring s = FormatExact(pct) + percent;
+        if (opts.showAmounts) s += L" (" + FormatExact(used) + L"/" + FormatExact(limit) + L")";
+        return s;
+    };
 
-    out.line1 = FormatExact(remaining) + percent;
-    if (opts.showAmounts) out.line1 += L" (" + FormatExact(snap.usedCredits) + L"/" + FormatExact(snap.limitCredits) + L")";
-
+    out.line1 = shown(snap.usedCredits, snap.limitCredits);
     if (opts.showOverage && snap.overageEnabled && snap.overageCap > 0) {
-        double overPct = std::clamp((snap.overageUsed / snap.overageCap) * 100.0, 0.0, 999.0);
-        if (opts.overageRemaining) overPct = std::max(0.0, 100.0 - overPct);
-
-        out.line2 = L"Ov " + FormatExact(overPct) + percent;
-        if (opts.showAmounts) out.line2 += L" (" + FormatExact(snap.overageUsed) + L"/" + FormatExact(snap.overageCap) + L")";
+        out.line2 = L"Ov " + shown(snap.overageUsed, snap.overageCap);
     }
     return out;
 }

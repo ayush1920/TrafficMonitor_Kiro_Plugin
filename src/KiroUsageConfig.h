@@ -13,7 +13,7 @@ struct KiroUsageConfig {
     bool showAmounts = false;
     bool twoLines = false;
     bool showBar = false;
-    bool overageRemaining = false;
+    bool countUp = false;
 };
 
 void SetKiroConfigDirectory(const std::wstring& dir);

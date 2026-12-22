@@ -33,7 +33,7 @@ struct KiroDisplayOptions {
     bool hidePercent = false;
     bool showOverage = true;        // add the overage figure
     bool showAmounts = false;       // append "(used/limit)" to each figure
-    bool overageRemaining = false;  // overage percent counts down instead of up
+    bool countUp = false;           // show used instead of remaining, for credits and overage
 };
 
 struct KiroDisplayText {

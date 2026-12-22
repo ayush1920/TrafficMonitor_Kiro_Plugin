@@ -9,5 +9,5 @@
 #define IDC_SHOW_OVERAGE      1005
 #define IDC_SHOW_AMOUNTS      1006
 #define IDC_TWO_LINES         1007
-#define IDC_OVERAGE_REMAINING 1008
+#define IDC_COUNT_UP       1008
 #define IDC_SHOW_BAR          1009

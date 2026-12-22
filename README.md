@@ -8,11 +8,11 @@ A native C++ plugin for **[TrafficMonitor](https://github.com/zhongyang219/Traff
 
 | Options | Display |
 |---------|---------|
-| default | `80% Ov 0.4%` (credits remaining, overage used) |
-| Show amounts | `80% (400/2000) Ov 0.4% (20/5000)` |
-| Overage counts down | `80% Ov 99.6%` |
+| default (counts down) | `80% Ov 99.6%` (credits left, overage left) |
+| Show amounts | `80% (400/2000) Ov 99.6% (20/5000)` (amounts are always used/limit) |
+| Count up | `20% Ov 0.4%` (credits used, overage used) |
 | Show overage off | `80%` |
-| Two lines | Credits (`80%`) stay in **Kiro Credits Remaining**. The overage (`Ov 0.4%`) moves to its own **Kiro Overage** item. Enable both in TrafficMonitor's Display Settings and the host stacks them in one column. This works on every TrafficMonitor version, including 1.86 where plugins cannot claim two rows. |
+| Two lines | Credits (`80%`) stay in **Kiro Credits Remaining**. The overage (`Ov 99.6%`) moves to its own **Kiro Overage** item. Enable both in TrafficMonitor's Display Settings and the host stacks them in one column. This works on every TrafficMonitor version, including 1.86 where plugins cannot claim two rows. |
 **Hover tooltip (full details):**
 ```
 Kiro Usage (KIRO PRO+)
@@ -63,7 +63,7 @@ show_icon=1
 | `refresh_interval` | seconds (min 15) | `60` |
 | `show_overage` | `1` adds the overage figure | `1` |
 | `show_amounts` | `1` appends `(used/limit)` to each figure | `0` |
-| `overage_remaining` | `1` shows overage remaining instead of used | `0` |
+| `count_up` | `1` counts both percents up (used), `0` counts both down (remaining) | `0` |
 | `two_lines` | `1` shows only credits in the first item and the overage in the separate **Kiro Overage** item | `0` |
 | `show_icon` | `1` draws the Kiro icon in front of the value, `0` uses the text label from TrafficMonitor's Display Text settings | `1` |
 

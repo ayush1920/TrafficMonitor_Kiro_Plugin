@@ -96,7 +96,7 @@ public:
         opts.hidePercent = hidePercent;
         opts.showOverage = config.showOverage;
         opts.showAmounts = config.showAmounts;
-        opts.overageRemaining = config.overageRemaining;
+        opts.countUp = config.countUp;
         const KiroDisplayText lines = FormatKiroLines(snap, opts);
 
         std::wstring text;
@@ -262,7 +262,7 @@ public:
     const wchar_t* GetCommandName(int index) override {
         static const wchar_t* names[] = {
             L"Refresh Quota Now", L"Show Overage", L"Show Amounts (used/limit)",
-            L"Overage Counts Down (remaining)", L"Overage As Its Own Item" };
+            L"Count Usage Up (show used)", L"Overage As Its Own Item" };
         return (index >= 0 && index < 5) ? names[index] : nullptr;
     }
 
@@ -271,7 +271,7 @@ public:
         switch (index) {
         case 1: return config_.showOverage;
         case 2: return config_.showAmounts;
-        case 3: return config_.overageRemaining;
+        case 3: return config_.countUp;
         case 4: return config_.twoLines;
         default: return 0;
         }
@@ -291,7 +291,7 @@ public:
             switch (index) {
             case 1: config_.showOverage = !config_.showOverage; break;
             case 2: config_.showAmounts = !config_.showAmounts; break;
-            case 3: config_.overageRemaining = !config_.overageRemaining; break;
+            case 3: config_.countUp = !config_.countUp; break;
             case 4: config_.twoLines = !config_.twoLines; break;
             default: return;
             }

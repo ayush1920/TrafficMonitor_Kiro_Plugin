@@ -27,7 +27,7 @@ INT_PTR CALLBACK OptionsProc(HWND dialog, UINT message, WPARAM wparam, LPARAM lp
         CheckDlgButton(dialog, IDC_SHOW_ICON, config->showIcon ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(dialog, IDC_SHOW_OVERAGE, config->showOverage ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(dialog, IDC_SHOW_AMOUNTS, config->showAmounts ? BST_CHECKED : BST_UNCHECKED);
-        CheckDlgButton(dialog, IDC_OVERAGE_REMAINING, config->overageRemaining ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(dialog, IDC_COUNT_UP, config->countUp ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(dialog, IDC_SHOW_BAR, config->showBar ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(dialog, IDC_TWO_LINES, config->twoLines ? BST_CHECKED : BST_UNCHECKED);
         SetDlgItemTextW(dialog, IDC_PROXY_SERVER, config->proxyServer.c_str());
@@ -59,7 +59,7 @@ INT_PTR CALLBACK OptionsProc(HWND dialog, UINT message, WPARAM wparam, LPARAM lp
             next.showIcon = IsDlgButtonChecked(dialog, IDC_SHOW_ICON) == BST_CHECKED;
             next.showOverage = IsDlgButtonChecked(dialog, IDC_SHOW_OVERAGE) == BST_CHECKED;
             next.showAmounts = IsDlgButtonChecked(dialog, IDC_SHOW_AMOUNTS) == BST_CHECKED;
-            next.overageRemaining = IsDlgButtonChecked(dialog, IDC_OVERAGE_REMAINING) == BST_CHECKED;
+            next.countUp = IsDlgButtonChecked(dialog, IDC_COUNT_UP) == BST_CHECKED;
             next.showBar = IsDlgButtonChecked(dialog, IDC_SHOW_BAR) == BST_CHECKED;
             next.twoLines = IsDlgButtonChecked(dialog, IDC_TWO_LINES) == BST_CHECKED;
             next.proxyServer = ReadEdit(dialog, IDC_PROXY_SERVER);

@@ -62,22 +62,30 @@ void TestFormatValue() {
     snap.overageCap = 5000.0;
     snap.overageUsed = 250.0;
     val = FormatKiroValue(snap);
-    CHECK(val.find(L"Ov 5%") != std::wstring::npos, L"overage 250/5000 should show Ov 5%");
+    CHECK(val.find(L"Ov 95%") != std::wstring::npos, L"overage 250/5000 used leaves Ov 95%");
 
     snap.overageUsed = 20.0;
-    CHECK(FormatKiroLines(snap).line2 == L"Ov 0.4%", L"fractions are kept: 20/5000 is 0.4%");
+    CHECK(FormatKiroLines(snap).line2 == L"Ov 99.6%", L"fractions are kept: 20/5000 used leaves 99.6%");
 
+    // Down (default): remaining. 400 of 2000 used leaves 80%; none of 5000 overage used leaves 100%.
     KiroDisplayOptions amounts;
     amounts.showAmounts = true;
     snap.usedCredits = 400.0;
     snap.overageUsed = 0.0;
-    const auto lines = FormatKiroLines(snap, amounts);
-    CHECK(lines.line1 == L"80% (400/2000)", L"amounts shown next to percent");
-    CHECK(lines.line2 == L"Ov 0% (0/5000)", L"overage amounts shown");
+    auto lines = FormatKiroLines(snap, amounts);
+    CHECK(lines.line1 == L"80% (400/2000)", L"down: remaining percent, used/limit amount");
+    CHECK(lines.line2 == L"Ov 100% (0/5000)", L"down: overage remaining");
 
-    KiroDisplayOptions down;
-    down.overageRemaining = true;
-    CHECK(FormatKiroLines(snap, down).line2 == L"Ov 100%", L"overage remaining counts down");
+    // Up: used, for both.
+    KiroDisplayOptions up;
+    up.countUp = true;
+    up.showAmounts = true;
+    lines = FormatKiroLines(snap, up);
+    CHECK(lines.line1 == L"20% (400/2000)", L"up: used percent, used/limit amount");
+    CHECK(lines.line2 == L"Ov 0% (0/5000)", L"up: overage used");
+    snap.overageUsed = 20.0;
+    up.showAmounts = false;
+    CHECK(FormatKiroLines(snap, up).line2 == L"Ov 0.4%", L"up keeps fractions: 20/5000 is 0.4%");
 }
 
 void TestFormatValueNoSuccess() {

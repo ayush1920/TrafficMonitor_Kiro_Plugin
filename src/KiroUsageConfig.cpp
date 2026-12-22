@@ -55,7 +55,7 @@ KiroUsageConfig LoadKiroConfig(const std::wstring& path) {
     config.showAmounts = ReadIntValue(path, L"show_amounts", 0) != 0;
     config.showBar = ReadIntValue(path, L"show_bar", 0) != 0;
     config.twoLines = ReadIntValue(path, L"two_lines", 0) != 0;
-    config.overageRemaining = ReadIntValue(path, L"overage_remaining", 0) != 0;
+    config.countUp = ReadIntValue(path, L"count_up", 0) != 0;
 
     const auto mode = ReadValue(path, L"proxy_mode", L"direct");
     if (mode == L"system") config.proxyMode = ProxyMode::System;
@@ -107,7 +107,7 @@ bool SaveKiroConfig(const KiroUsageConfig& input, std::wstring* error, const std
     text += std::wstring(L"show_amounts=") + (config.showAmounts ? L"1" : L"0") + L"\r\n";
     text += std::wstring(L"show_bar=") + (config.showBar ? L"1" : L"0") + L"\r\n";
     text += std::wstring(L"two_lines=") + (config.twoLines ? L"1" : L"0") + L"\r\n";
-    text += std::wstring(L"overage_remaining=") + (config.overageRemaining ? L"1" : L"0") + L"\r\n";
+    text += std::wstring(L"count_up=") + (config.countUp ? L"1" : L"0") + L"\r\n";
 
     const auto temporary = path + L".tmp";
     HANDLE file = CreateFileW(temporary.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
