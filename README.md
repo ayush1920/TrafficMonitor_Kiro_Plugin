@@ -12,7 +12,7 @@ A native C++ plugin for **[TrafficMonitor](https://github.com/zhongyang219/Traff
 | Show amounts | `80% (400/2000) Ov 0.4% (20/5000)` |
 | Overage counts down | `80% Ov 99.6%` |
 | Show overage off | `80%` |
-| Two lines | `80%` on the top row, `Ov 0.4%` on the bottom row. The item takes both taskbar rows and TrafficMonitor moves the other items to the next column. It falls back to one row when the taskbar cell is too short, as with horizontal arrangement. |
+| Two lines | Credits (`80%`) stay in **Kiro Credits Remaining**. The overage (`Ov 0.4%`) moves to its own **Kiro Overage** item. Enable both in TrafficMonitor's Display Settings and the host stacks them in one column. This works on every TrafficMonitor version, including 1.86 where plugins cannot claim two rows. |
 **Hover tooltip (full details):**
 ```
 Kiro Usage (KIRO PRO+)
@@ -64,7 +64,7 @@ show_icon=1
 | `show_overage` | `1` adds the overage figure | `1` |
 | `show_amounts` | `1` appends `(used/limit)` to each figure | `0` |
 | `overage_remaining` | `1` shows overage remaining instead of used | `0` |
-| `two_lines` | `1` puts credits and overage on separate rows (uses both taskbar rows) | `0` |
+| `two_lines` | `1` shows only credits in the first item and the overage in the separate **Kiro Overage** item | `0` |
 | `show_icon` | `1` draws the Kiro icon in front of the value, `0` uses the text label from TrafficMonitor's Display Text settings | `1` |
 
 All of these except the proxy settings are also toggles in the right-click menu under **Kiro Usage**, along with **Refresh Quota Now**.

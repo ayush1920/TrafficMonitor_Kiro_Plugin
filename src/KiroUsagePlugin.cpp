@@ -27,67 +27,48 @@ int IconSizeFor(HDC hdc) {
     return std::max(8, MulDiv(16, dpi, 96));
 }
 
-// Two rows fit only when the cell is at least 1.5x the glyph height (and 24 px). Half-height
-// cells, such as horizontal arrangement or 125%-150% DPI, lay the text out on one row instead.
-bool CanStackTwoRows(HDC hdc, int h) {
-    if (h <= 0) return true;
-    SIZE ref{};
-    GetTextExtentPoint32W(hdc, L"0", 1, &ref);
-    const int fontH = ref.cy > 0 ? ref.cy : 16;
-    return h >= std::max(24, (fontH * 3 + 1) / 2);
-}
-
-// Single display item. Single line: "80% Ov 0.4%". Two lines: credits on top, overage below.
-// With the icon option on, the item draws itself and the Kiro icon replaces the text label.
-// With it off (and one line), TrafficMonitor draws the label (editable in its Display Text settings).
+// Credits item: "80% Ov 0.4%" on one line, or just "80%" when the overage has its own item.
+// Overage item: "Ov 0.4%". With both enabled in TrafficMonitor's Display Settings, the host stacks
+// them in one column, so this works on every TrafficMonitor version (no double-row support needed).
+// With the icon option on, the items draw themselves and the Kiro icon replaces the text label.
 class KiroDisplayItem final : public IPluginItem {
 public:
-    KiroDisplayItem()
-        : name_(L"Kiro Credits Remaining")
-        , id_(L"kiro_credits_remaining")
-        , label_(L"Kiro: ")
-        , sample_(L"100% Ov 100%") {}
+    enum class Role { Credits, Overage };
+
+    KiroDisplayItem(Role role, const wchar_t* name, const wchar_t* id, const wchar_t* label, const wchar_t* sample)
+        : role_(role), name_(name), id_(id), label_(label), sample_(sample) {}
 
     const wchar_t* GetItemName() const override { return name_; }
     const wchar_t* GetItemId() const override { return id_; }
     const wchar_t* GetItemLableText() const override { return label_; }
     const wchar_t* GetItemValueText() const override { return valueText_.c_str(); }
     const wchar_t* GetItemValueSampleText() const override { return sample_; }
-    int IsDrawResourceUsageGraph() const override { return showBar_.load() ? 1 : 0; }
+    int IsDrawResourceUsageGraph() const override { return (role_ == Role::Credits && showBar_.load()) ? 1 : 0; }
     float GetResourceUsageGraphValue() const override { return usageRatio_; }
 
     bool IsCustomDraw() const override { return true; }
-    // Read by TrafficMonitor on every layout pass (about once a second), so toggling needs no restart.
-    // Two rows are claimed only when there is an overage line to put on the second row.
-    int IsDoubleLineExclusive() const override { return WantsTwoRows() ? 1 : 0; }
     int GetItemWidth() const override { return 80; }
 
     int GetItemWidthEx(void* hDC) const override {
         HDC hdc = static_cast<HDC>(hDC);
         if (!hdc) return 80;
-        const KiroDisplayText text = TextCopy();
-        const bool two = WantsTwoRows() && CanStackTwoRows(hdc, lastDrawH_.load());
-        int widest = TextWidth(hdc, two ? text.line1 : Combined(text));
-        if (two) widest = std::max(widest, TextWidth(hdc, text.line2));
-        const int iconPart = showIcon_.load() ? IconSizeFor(hdc) + kIconGap : 0;
-        return iconPart + widest + 4;
+        return TextIndent(hdc) + TextWidth(hdc, TextCopy()) + 4;
     }
 
     void DrawItem(void* hDC, int x, int y, int w, int h, bool) override {
         HDC hdc = static_cast<HDC>(hDC);
         if (!hdc) return;
-        if (h > 0) lastDrawH_.store(h);
 
-        int textX = x;
-        if (showIcon_.load()) {
+        // The overage item has no icon but keeps the same indent so its text lines up under the credits.
+        const int indent = TextIndent(hdc);
+        if (role_ == Role::Credits && showIcon_.load()) {
             const int icon = std::min(IconSizeFor(hdc), h);
             if (HICON handle = IconFor(icon)) {
                 DrawIconEx(hdc, x, y + (h - icon) / 2, handle, icon, icon, 0, nullptr, DI_NORMAL);
             }
-            textX = x + icon + kIconGap;
         }
 
-        const KiroDisplayText text = TextCopy();
+        const std::wstring text = TextCopy();
         const float ratio = usageRatio_;
         const int prevMode = SetBkMode(hdc, TRANSPARENT);
         const COLORREF prevColor = GetTextColor(hdc);
@@ -95,19 +76,10 @@ public:
         const COLORREF color = (host != CLR_INVALID) ? host : prevColor;
         SetTextColor(hdc, color);
 
-        const UINT flags = DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX;
-        if (WantsTwoRows() && CanStackTwoRows(hdc, h)) {
-            RECT top{ textX, y, x + w, y + h / 2 };
-            RECT bottom{ textX, y + h / 2, x + w, y + h };
-            DrawTextW(hdc, text.line1.c_str(), -1, &top, flags);
-            DrawTextW(hdc, text.line2.c_str(), -1, &bottom, flags);
-        } else {
-            RECT area{ textX, y, x + w, y + h };
-            const std::wstring one = Combined(text);
-            DrawTextW(hdc, one.c_str(), -1, &area, flags);
-        }
+        RECT area{ x + indent, y, x + w, y + h };
+        DrawTextW(hdc, text.c_str(), -1, &area, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
-        if (showBar_.load() && ratio > 0.0f) {
+        if (role_ == Role::Credits && showBar_.load() && ratio > 0.0f) {
             RECT bar{ x, y + h - kBarHeight, x + static_cast<int>(w * std::min(ratio, 1.0f)), y + h };
             if (HBRUSH brush = CreateSolidBrush(color)) {
                 FillRect(hdc, &bar, brush);
@@ -125,27 +97,29 @@ public:
         opts.showOverage = config.showOverage;
         opts.showAmounts = config.showAmounts;
         opts.overageRemaining = config.overageRemaining;
-        KiroDisplayText text = FormatKiroLines(snap, opts);
+        const KiroDisplayText lines = FormatKiroLines(snap, opts);
+
+        std::wstring text;
+        if (role_ == Role::Overage) {
+            text = lines.line2;
+        } else if (config.twoLines || lines.line2.empty()) {
+            text = lines.line1;
+        } else {
+            text = lines.line1 + L" " + lines.line2;
+        }
         {
             std::lock_guard<std::mutex> lock(textMutex_);
-            text_ = std::move(text);
-            valueText_ = Combined(text_);
+            valueText_ = std::move(text);
             usageRatio_ = GetKiroUsageRatio(snap);
         }
         showIcon_.store(config.showIcon);
-        twoLines_.store(config.twoLines);
         showBar_.store(config.showBar);
-        hasOverageLine_.store(!text_.line2.empty());
     }
 
     void SetHostValueColor(COLORREF color) { hostValueColor_.store(color); }
 
 private:
-    bool WantsTwoRows() const { return twoLines_.load() && hasOverageLine_.load(); }
-
-    static std::wstring Combined(const KiroDisplayText& t) {
-        return t.line2.empty() ? t.line1 : t.line1 + L" " + t.line2;
-    }
+    int TextIndent(HDC hdc) const { return showIcon_.load() ? IconSizeFor(hdc) + kIconGap : 0; }
 
     static int TextWidth(HDC hdc, const std::wstring& s) {
         SIZE size{};
@@ -153,9 +127,9 @@ private:
         return size.cx;
     }
 
-    KiroDisplayText TextCopy() const {
+    std::wstring TextCopy() const {
         std::lock_guard<std::mutex> lock(textMutex_);
-        return text_;
+        return valueText_;
     }
 
     // Loaded at the pixel size needed, so the 16 or 32 pixel image is scaled as little as possible.
@@ -170,23 +144,23 @@ private:
         return icon_;
     }
 
+    Role role_;
     const wchar_t* name_;
     const wchar_t* id_;
     const wchar_t* label_;
     const wchar_t* sample_;
     std::wstring valueText_ = L"--";
-    KiroDisplayText text_{ L"--", L"" };
     float usageRatio_ = 0.0f;
     mutable std::mutex textMutex_;
     std::atomic<bool> showIcon_{ true };
-    std::atomic<bool> twoLines_{ false };
     std::atomic<bool> showBar_{ false };
-    std::atomic<bool> hasOverageLine_{ false };
-    std::atomic<int> lastDrawH_{ 0 };
     std::atomic<COLORREF> hostValueColor_{ CLR_INVALID };
     mutable HICON icon_ = nullptr;
     mutable int iconSize_ = 0;
 };
+
+
+
 class KiroUsagePlugin final : public ITMPlugin {
 public:
     static KiroUsagePlugin& Instance() {
@@ -197,7 +171,11 @@ public:
     int GetAPIVersion() const override { return 8; }
 
     IPluginItem* GetItem(int index) override {
-        return index == 0 ? &item_ : nullptr;
+        switch (index) {
+        case 0: return &item_;
+        case 1: return &overageItem_;
+        default: return nullptr;
+        }
     }
 
     void DataRequired() override {
@@ -230,7 +208,7 @@ public:
             if (generation != configGeneration_) return;
 
             snapshot_ = std::move(snapshot);
-            item_.Update(snapshot_, config_, hidePercent_);
+            UpdateItems();
             tooltip_ = BuildKiroTooltip(snapshot_);
         }).detach();
     }
@@ -253,7 +231,7 @@ public:
             lastFetch_ = {};
             forceRefresh_ = true;
             snapshot_ = {};
-            item_.Update(snapshot_, config_, hidePercent_);
+            UpdateItems();
             tooltip_ = L"Kiro Usage: waiting for data...";
         }
 
@@ -284,7 +262,7 @@ public:
     const wchar_t* GetCommandName(int index) override {
         static const wchar_t* names[] = {
             L"Refresh Quota Now", L"Show Overage", L"Show Amounts (used/limit)",
-            L"Overage Counts Down (remaining)", L"Two Lines" };
+            L"Overage Counts Down (remaining)", L"Overage As Its Own Item" };
         return (index >= 0 && index < 5) ? names[index] : nullptr;
     }
 
@@ -308,30 +286,19 @@ public:
             DataRequired();
             return;
         }
-        std::lock_guard<std::mutex> lock(mutex_);
-        switch (index) {
-        case 1: config_.showOverage = !config_.showOverage; break;
-        case 2: config_.showAmounts = !config_.showAmounts; break;
-        case 3: config_.overageRemaining = !config_.overageRemaining; break;
-        case 4:
-            config_.twoLines = !config_.twoLines;
-            break;
-        default: return;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            switch (index) {
+            case 1: config_.showOverage = !config_.showOverage; break;
+            case 2: config_.showAmounts = !config_.showAmounts; break;
+            case 3: config_.overageRemaining = !config_.overageRemaining; break;
+            case 4: config_.twoLines = !config_.twoLines; break;
+            default: return;
+            }
+            SaveKiroConfig(config_);
+            UpdateItems();
         }
-        SaveKiroConfig(config_);
-        item_.Update(snapshot_, config_, hidePercent_);
-        RefreshHostWindows();
-    }
-
-    // Repaint the taskbar and main window so the new layout shows without waiting for the next tick.
-    void RefreshHostWindows() {
-        if (!app_) return;
-        for (void* handle : { app_->GetTaskbarWindowHwnd(), app_->GetMainWindowHwnd() }) {
-            HWND wnd = static_cast<HWND>(handle);
-            if (wnd && IsWindow(wnd)) InvalidateRect(wnd, nullptr, FALSE);
-        }
-    }
-
+   }
     void* GetPluginIcon() override {
         if (!pluginIcon_) {
             pluginIcon_ = static_cast<HICON>(LoadImageW(
@@ -347,15 +314,17 @@ public:
             SetKiroConfigDirectory(data);
             std::lock_guard<std::mutex> lock(mutex_);
             config_ = LoadKiroConfig();
-            item_.Update(snapshot_, config_, hidePercent_);
+            UpdateItems();
             forceRefresh_ = true;
         } else if (index == EI_VALUE_TEXT_COLOR && data && *data) {
-            item_.SetHostValueColor(static_cast<COLORREF>(wcstoul(data, nullptr, 10)));
+            const COLORREF color = static_cast<COLORREF>(wcstoul(data, nullptr, 10));
+            item_.SetHostValueColor(color);
+            overageItem_.SetHostValueColor(color);
         } else if (index == EI_TASKBAR_WND_NOT_SHOW_PERCENT && data) {
             bool hide = (*data == L'1' || _wcsicmp(data, L"true") == 0);
             std::lock_guard<std::mutex> lock(mutex_);
             hidePercent_ = hide;
-            item_.Update(snapshot_, config_, hidePercent_);
+            UpdateItems();
         }
     }
 
@@ -364,9 +333,14 @@ public:
     }
 
 private:
+    void UpdateItems() {
+        item_.Update(snapshot_, config_, hidePercent_);
+        overageItem_.Update(snapshot_, config_, hidePercent_);
+    }
+
     KiroUsagePlugin() {
         config_ = LoadKiroConfig();
-        item_.Update(snapshot_, config_, hidePercent_);
+        UpdateItems();
     }
 
     KiroUsageConfig config_;
@@ -374,7 +348,10 @@ private:
     KiroUsageFetcher fetcher_;
     bool hidePercent_ = false;
 
-    KiroDisplayItem item_;
+    KiroDisplayItem item_{ KiroDisplayItem::Role::Credits, L"Kiro Credits Remaining",
+                           L"kiro_credits_remaining", L"Kiro: ", L"100% Ov 100%" };
+    KiroDisplayItem overageItem_{ KiroDisplayItem::Role::Overage, L"Kiro Overage",
+                                  L"kiro_overage", L"Kiro Ov: ", L"Ov 100%" };
 
     mutable std::mutex mutex_;
     KiroUsageSnapshot snapshot_;

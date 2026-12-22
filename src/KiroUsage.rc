@@ -13,7 +13,7 @@ BEGIN
     AUTOCHECKBOX "Show overage next to included credits", IDC_SHOW_OVERAGE, 10, 26, 280, 12
     AUTOCHECKBOX "Show amounts (used/limit) with each percent", IDC_SHOW_AMOUNTS, 10, 42, 280, 12
     AUTOCHECKBOX "Count overage down (remaining) instead of up (used)", IDC_OVERAGE_REMAINING, 10, 58, 280, 12
-    AUTOCHECKBOX "Two lines: credits on top, overage below", IDC_TWO_LINES, 10, 74, 280, 12
+    AUTOCHECKBOX "Overage as its own item (stack it under credits in Display Settings)", IDC_TWO_LINES, 10, 74, 280, 12
     AUTOCHECKBOX "Show the thin remaining-credits bar under the item", IDC_SHOW_BAR, 10, 90, 280, 12
 
     LTEXT "Proxy Mode:", -1, 10, 116, 70, 12
